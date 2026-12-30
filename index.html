@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disposable Camera</title>
+<style>
+@font-face{font-family:"Albert Sans";font-weight:300;font-display:swap;src:url(fonts/albert-sans-latin-300-normal.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+body{background:#fff;color:#000;font-family:"Albert Sans","Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:hidden}
+header{padding:clamp(20px,3vw,44px);padding-bottom:clamp(32px,4vw,60px)}
+h1{font-weight:300;font-size:clamp(2.25rem,4.6vw,4.25rem);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+header p{margin-top:1.1em;max-width:36em;font-weight:300;font-size:clamp(1.05rem,1.25vw,1.2rem);line-height:1.55}
+#pile{position:relative;margin-bottom:5vh}
+#pile img{position:absolute;object-fit:cover;display:block;background:#eee}
+</style>
+</head>
+<body>
+<header>
+  <h1>Disposable Camera</h1>
+  <p>A selection of photos from my disposable cameras. I've been trying to better document my life and remember moments. Here's a sample.</p>
+</header>
+<main id="pile"></main>
+<script>
+// ---- PHOTOS: file names inside the "photos" folder, with a short description of each ----
+const PHOTOS = [
+  { file: "red-field.jpg", alt: "Five friends by a creek beyond a field of rust-red plants" },
+  { file: "waterfall-friends.jpg", alt: "Five friends and a dog looking at a small waterfall" },
+  { file: "dog-eye.jpg", alt: "Extreme close-up of a dog's eye" },
+  { file: "kitchen-floor.jpg", alt: "Someone sitting on a tiled floor petting a sleeping dog, glass in hand" },
+  { file: "red-beanie.jpg", alt: "Person in a red beanie facing into the woods" },
+  { file: "beer-pong.jpg", alt: "Two people lining up throws in a game of beer pong" },
+  { file: "ocean-arms-out.jpg", alt: "Person standing in the surf with arms outstretched at dusk" },
+  { file: "handlebars.jpg", alt: "View over bicycle handlebars down an open road lined with cones" },
+  { file: "fishing-wall.jpg", alt: "Man fishing from a stone wall beside a waterfall" },
+  { file: "tennis-break.jpg", alt: "Three friends sitting on a tennis court with their rackets" },
+  { file: "dance-floor.jpg", alt: "Legs, hands and flip-flops on a checkered dance floor" },
+  { file: "harbor-peace-sign.jpg", alt: "Silhouette giving a peace sign at sunset, Statue of Liberty in the distance" },
+  { file: "lake-swimmers.jpg", alt: "Swimmers in a lake surrounded by wooded hills" },
+  { file: "river-hat.jpg", alt: "Man in a sun hat walking beside a wide river" },
+  { file: "tubing.jpg", alt: "People waving from an inflatable tube towed behind a boat" },
+  { file: "headphones.jpg", alt: "Woman listening to a record on headphones in a shop window" },
+  { file: "dock-dog.jpg", alt: "Two women and a dog on a wooden dock" },
+  { file: "dog-red-wall.jpg", alt: "Black and tan dog with its tongue out against a red wall" },
+  { file: "stoop.jpg", alt: "Person in sunglasses sitting on a stoop with a black and tan dog" },
+  { file: "buttercups.jpg", alt: "Walker on a path beside a field of yellow buttercups" },
+  { file: "beach-towel.jpg", alt: "Person wrapped in a turquoise towel looking out to sea" },
+  { file: "beach-umbrella.jpg", alt: "Man in a sun hat sitting by a striped blue umbrella on the beach" },
+  { file: "dune-path.jpg", alt: "Two people walking a roped path through the dunes to the ocean" },
+  { file: "bridge-walk.jpg", alt: "People walking over a pale blue bridge lined with palm trees" },
+  { file: "snow-shadows.jpg", alt: "Shadows of two people close together on snow" },
+  { file: "sketchbook.jpg", alt: "Person drawing in a sketchbook among potted plants, seen from above" },
+  { file: "plum-blossom.jpg", alt: "Gnarled tree with pink blossoms inside a greenhouse, snow outside" },
+  { file: "parkway-sunset.jpg", alt: "Jogger on a tree-lined parkway at sunset" },
+  { file: "skier-back.jpg", alt: "Skier looking up at a cloud-covered mountain" },
+  { file: "snowy-drive.jpg", alt: "View from the back seat of a car driving through snowy mountains" },
+  { file: "skier-scarf.jpg", alt: "Skier in a dark scarf posing in front of a snowy mountain" },
+  { file: "chairlift-kneel.jpg", alt: "Person in a coral beanie kneeling in the snow under a chairlift" },
+  { file: "wedding-dance.jpg", alt: "Bride and groom dancing in a crowd of guests" },
+  { file: "chalet.jpg", alt: "Woman with a red bag photographing a man outside a snowy wooden chalet" },
+  { file: "snow-street.jpg", alt: "Person with arms raised in the middle of a snow-covered street of brownstones" },
+  { file: "bride-congas.jpg", alt: "Bride playing the congas beside a laughing musician" },
+  { file: "snow-arch.jpg", alt: "Person in a green headscarf in front of a stone arch in falling snow", tall: true },
+  { file: "snow-parkway.jpg", alt: "Person standing on a snowy tree-lined path beside a street" },
+  { file: "snow-smile.jpg", alt: "Smiling person in a black coat in a snowy park" },
+  { file: "coral-beanie.jpg", alt: "Person in a fuzzy coral beanie facing a snowy plaza and arch" },
+  { file: "merry-christmas.jpg", alt: "Theater marquee reading Merry Christmas beside a lamppost with a wreath" },
+  { file: "diamond-shades.jpg", alt: "Man with a mustache in diamond-shaped sunglasses and an orange beanie", tall: true },
+  { file: "old-dog.jpg", alt: "Man in an orange beanie petting an old golden-brown dog", tall: true },
+  { file: "park-glare.jpg", alt: "Person carrying a paper bag down a park path in low sun" },
+  { file: "hill-walk.jpg", alt: "People walking a white dog up a sunny suburban hill", tall: true },
+  { file: "fuzzy-chair.jpg", alt: "Person with long curly hair in a fuzzy turquoise armchair" },
+  { file: "wing-mirror.jpg", alt: "Photographer reflected in a car's side mirror, autumn fields beyond" },
+  { file: "manhattan-bridge.jpg", alt: "Manhattan Bridge and Brooklyn skyline at dusk" },
+  { file: "subway-laugh.jpg", alt: "Two friends laughing on a subway platform" },
+  { file: "nostrand.jpg", alt: "Brooklyn intersection with brownstones and a corner deli" },
+  { file: "curls-in-sun.jpg", alt: "Smiling person with long curly hair in bright sun" },
+  { file: "two-bridges.jpg", alt: "Manhattan and Brooklyn bridges silhouetted at dusk" },
+  { file: "costume-party.jpg", alt: "Costumed friends around a table of red cups", tall: true },
+  { file: "pastry.jpg", alt: "Hand holding a pastry at a sidewalk cafe as a dog walks past" },
+  { file: "bleach-amsterdam.jpg", alt: "Pink Bleach storefront on a street corner in Amsterdam" },
+  { file: "canal.jpg", alt: "Amsterdam canal lined with houseboats, flowers on the bridge railing" },
+  { file: "two-cokes.jpg", alt: "Two glass bottles of Diet Coke on a red table" },
+  { file: "gallery.jpg", alt: "Woman silhouetted in a sunlit, nearly empty gallery" },
+  { file: "east-river.jpg", alt: "Person in sunglasses leaning on a wall across the river from Manhattan" },
+  { file: "ball-kick.jpg", alt: "Woman kicking a ball toward a black and tan dog on a shady court" },
+  { file: "sidewalk-dog.jpg", alt: "Person in sunglasses walking a black and tan dog on a sunny sidewalk" },
+  { file: "library-ride.jpg", alt: "Cyclist in a white helmet passing Brooklyn's Central Library", tall: true },
+  { file: "park-ride.jpg", alt: "Two people cycling side by side through a leafy park", tall: true },
+  { file: "canyon-waterfall.jpg", alt: "Person sitting under a small waterfall among boulders", tall: true },
+  { file: "river-arms-up.jpg", alt: "Two people waist-deep in a green canyon river with arms raised" },
+  { file: "canyon-map.jpg", alt: "Three people studying a map on a canyon beach beside wooden boats" },
+  { file: "park-crosswalk.jpg", alt: "Cyclists and a runner in neon green on a tree-lined park road" },
+  { file: "bike-lane-sun.jpg", alt: "Cyclists riding into low sun along a city bike lane" },
+  { file: "yellow-bags.jpg", alt: "Man loading yellow dry bags onto a boat below canyon walls", tall: true },
+  { file: "canyon-boats.jpg", alt: "Wooden boats pulled up on a river beach beneath canyon cliffs", tall: true },
+];
+// Frame shape shared by every photo (width / height)
+const SHAPE = 3 / 2;
+
+// New order on every visit
+const list = PHOTOS.slice();
+for (let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+
+const pile = document.getElementById('pile');
+const tiles = list.map((p,i)=>{
+  const im = new Image(); im.loading = 'lazy'; im.alt = p.alt; im.src = 'photos/'+p.file;
+  pile.append(im);
+  return im;
+});
+
+const seed = Math.random()*1e9|0;
+function rng(a){return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// Pack the photos like a dry stone wall: a narrow gap around each one, no overlaps, each
+// course shifted sideways from the last so no straight columns form. Tries many, keeps the best.
+function wall(r, W, w, h, across, m, gap){
+  const wide = [], tall = [], spots = [];
+  list.forEach((p,i)=>(p.tall?tall:wide).push(i));
+  const boxes = [];
+  const rest = (x,tw)=>{ let y = 0; for (const q of boxes) if (q.x<x+tw+gap-.5 && q.x+q.w+gap-.5>x) y = Math.max(y,q.y+q.h+gap); return y; };
+  let total = 0, wi = 0, ti = 0;
+  while (wi<wide.length || ti<tall.length){
+    // a course is all wide photos, or one fewer wide plus two upright; spread the upright ones out
+    const due = ti<tall.length && ti/tall.length <= (wi+r()*across*2)/wide.length;
+    const ids = [];
+    if (due || wi>=wide.length){ ids.push(...tall.slice(ti,ti+2)); ti += 2; }
+    const n = across-(ids.length?1:0); ids.push(...wide.slice(wi,wi+n)); wi += n;
+    let best, cost = Infinity;
+    for (let k=0;k<30;k++){
+      const order = ids.slice();
+      for (let a=order.length-1;a>0;a--){const b=Math.floor(r()*(a+1));[order[a],order[b]]=[order[b],order[a]]}
+      const widths = order.map(i=>list[i].tall?h:w);
+      const slack = W-2*m-widths.reduce((s,v)=>s+v,0)-gap*(order.length-1);
+      let x = m + (r()<.5 ? r()*r()*slack : slack-r()*r()*slack), c = r()*.1; const row = [];
+      order.forEach((i,a)=>{
+        const tw = widths[a], th = list[i].tall?w:h;
+        const base = rest(x,tw), y = base + r()*h*(boxes.length?.05:.3);
+        for (let s=0;s<6;s++) c += (y-rest(x+tw*(s+.5)/6-gap/2,0))/h/6*(tw/w);
+        for (const q of boxes) if (y-q.y-q.h<gap*3 && y>q.y){
+          if (Math.abs(q.x-x)<w*.12) c += .3;
+          if (Math.abs(q.x+q.w-x-tw)<w*.12) c += .3;
+        }
+        for (const q of row) if (Math.abs(q.y-y)<h*.04) c += .06;
+        row.push({i,x,y,w:tw,h:th}); x += tw+gap;
+      });
+      if (c<cost){cost=c;best=row}
+    }
+    total += cost; boxes.push(...best); spots.push(...best);
+  }
+  const height = Math.max(...spots.map(p=>p.y+p.h));
+  return {spots, height, score: height/h + total*.5};
+}
+function layout(){
+  const W = document.documentElement.clientWidth, r = rng(seed);
+  const across = W<600 ? 2 : W<1900 ? 3 : 4;
+  const gap = W<600 ? 8 : Math.round(Math.max(10, Math.min(W*.01, 20))), m = gap;
+  // size chosen so a course nearly fills the page, with just enough room to shift sideways
+  const w = Math.floor((W-2*m-gap*across)/(across+.36)), h = Math.round(w/SHAPE);
+  let best;
+  for (let k=0;k<14;k++){ const t = wall(r,W,w,h,across,m,gap); if (!best || t.score<best.score) best = t; }
+  for (const p of best.spots)
+    Object.assign(tiles[p.i].style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
+  pile.style.height = best.height+'px';
+}
+layout();
+let lastW = innerWidth;
+addEventListener('resize',()=>{ if(innerWidth!==lastW){lastW=innerWidth;layout()} });
+</script>
+</body>
+</html>
