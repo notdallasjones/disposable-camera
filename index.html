@@ -4,15 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Disposable Camera</title>
+<meta name="description" content="A selection of photos from my disposable cameras.">
+<link rel="preload" href="fonts/albert-sans-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Albert Sans";font-weight:300;font-display:swap;src:url(fonts/albert-sans-latin-300-normal.woff2) format("woff2")}
 *{box-sizing:border-box;margin:0}
-body{background:#fff;color:#000;font-family:"Albert Sans","Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:hidden}
-header{padding:clamp(20px,3vw,44px);padding-bottom:clamp(32px,4vw,60px)}
-h1{font-weight:300;font-size:clamp(2.25rem,4.6vw,4.25rem);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
-header p{margin-top:1.1em;max-width:36em;font-weight:300;font-size:clamp(1.05rem,1.25vw,1.2rem);line-height:1.55}
-#pile{position:relative;margin-bottom:5vh}
-#pile img{position:absolute;object-fit:cover;display:block;background:#eee}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;background:#fff;color:#000;font:300 1rem/1.55 "Albert Sans","Helvetica Neue",Helvetica,Arial,sans-serif}
+header{padding:clamp(18px,3vw,44px)}
+h1{font-weight:300;font-size:1.6rem;line-height:1.1;letter-spacing:-.01em}
+header p{margin-top:.4em;max-width:36em}
+#strips{--gap:10px;flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--gap);padding-bottom:clamp(14px,2vw,28px);overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#strips:active{cursor:grabbing}
+#strips>div{flex:1;min-height:0;display:flex;gap:var(--gap);width:max-content;will-change:transform}
+#strips img{height:100%;flex:none;object-fit:cover;display:block;background:#eee;pointer-events:none}
+@media(max-height:480px){header{padding-block:10px}h1{font-size:1.2rem}header p{font-size:.85rem;max-width:none;margin-top:.1em}}
 </style>
 </head>
 <body>
@@ -20,9 +26,10 @@ header p{margin-top:1.1em;max-width:36em;font-weight:300;font-size:clamp(1.05rem
   <h1>Disposable Camera</h1>
   <p>A selection of photos from my disposable cameras. I've been trying to better document my life and remember moments. Here's a sample.</p>
 </header>
-<main id="pile"></main>
+<main id="strips" aria-label="Photos in two film strips. Scroll, drag or use the left and right arrow keys."></main>
 <script>
 // ---- PHOTOS: file names inside the "photos" folder, with a short description of each ----
+// Add  tall: true  for an upright photo.
 const PHOTOS = [
   { file: "red-field.jpg", alt: "Five friends by a creek beyond a field of rust-red plants" },
   { file: "waterfall-friends.jpg", alt: "Five friends and a dog looking at a small waterfall" },
@@ -95,77 +102,77 @@ const PHOTOS = [
   { file: "yellow-bags.jpg", alt: "Man loading yellow dry bags onto a boat below canyon walls", tall: true },
   { file: "canyon-boats.jpg", alt: "Wooden boats pulled up on a river beach beneath canyon cliffs", tall: true },
 ];
-// Frame shape shared by every photo (width / height)
-const SHAPE = 3 / 2;
+const SHAPE = 3 / 2, GAP = 10;
 
 // New order on every visit
 const list = PHOTOS.slice();
 for (let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
 
-const pile = document.getElementById('pile');
-const tiles = list.map((p,i)=>{
-  const im = new Image(); im.loading = 'lazy'; im.alt = p.alt; im.src = 'photos/'+p.file;
-  pile.append(im);
-  return im;
-});
-
-const seed = Math.random()*1e9|0;
-function rng(a){return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-
-// Pack the photos like a dry stone wall: a narrow gap around each one, no overlaps, each
-// course shifted sideways from the last so no straight columns form. Tries many, keeps the best.
-function wall(r, W, w, h, across, m, gap){
-  const wide = [], tall = [], spots = [];
-  list.forEach((p,i)=>(p.tall?tall:wide).push(i));
-  const boxes = [];
-  const rest = (x,tw)=>{ let y = 0; for (const q of boxes) if (q.x<x+tw+gap-.5 && q.x+q.w+gap-.5>x) y = Math.max(y,q.y+q.h+gap); return y; };
-  let total = 0, wi = 0, ti = 0;
-  while (wi<wide.length || ti<tall.length){
-    // a course is all wide photos, or one fewer wide plus two upright; spread the upright ones out
-    const due = ti<tall.length && ti/tall.length <= (wi+r()*across*2)/wide.length;
-    const ids = [];
-    if (due || wi>=wide.length){ ids.push(...tall.slice(ti,ti+2)); ti += 2; }
-    const n = across-(ids.length?1:0); ids.push(...wide.slice(wi,wi+n)); wi += n;
-    let best, cost = Infinity;
-    for (let k=0;k<30;k++){
-      const order = ids.slice();
-      for (let a=order.length-1;a>0;a--){const b=Math.floor(r()*(a+1));[order[a],order[b]]=[order[b],order[a]]}
-      const widths = order.map(i=>list[i].tall?h:w);
-      const slack = W-2*m-widths.reduce((s,v)=>s+v,0)-gap*(order.length-1);
-      let x = m + (r()<.5 ? r()*r()*slack : slack-r()*r()*slack), c = r()*.1; const row = [];
-      order.forEach((i,a)=>{
-        const tw = widths[a], th = list[i].tall?w:h;
-        const base = rest(x,tw), y = base + r()*h*(boxes.length?.05:.3);
-        for (let s=0;s<6;s++) c += (y-rest(x+tw*(s+.5)/6-gap/2,0))/h/6*(tw/w);
-        for (const q of boxes) if (y-q.y-q.h<gap*3 && y>q.y){
-          if (Math.abs(q.x-x)<w*.12) c += .3;
-          if (Math.abs(q.x+q.w-x-tw)<w*.12) c += .3;
-        }
-        for (const q of row) if (Math.abs(q.y-y)<h*.04) c += .06;
-        row.push({i,x,y,w:tw,h:th}); x += tw+gap;
-      });
-      if (c<cost){cost=c;best=row}
-    }
-    total += cost; boxes.push(...best); spots.push(...best);
+const strips = document.getElementById('strips');
+const half = [list.filter((_,i)=>i%2===0), list.filter((_,i)=>i%2===1)];
+const ratio = p => p.tall ? 1/SHAPE : SHAPE;
+// Each strip is laid out twice so it can loop forever in either direction
+const rows = half.map(photos=>{
+  const row = document.createElement('div');
+  for (let copy=0;copy<2;copy++) for (const p of photos){
+    const im = new Image(); im.loading = 'lazy'; im.draggable = false; im.alt = copy ? '' : p.alt; im.src = 'photos/'+p.file; row.append(im);
   }
-  const height = Math.max(...spots.map(p=>p.y+p.h));
-  return {spots, height, score: height/h + total*.5};
+  strips.append(row);
+  return row;
+});
+// Once the first screen has loaded, fetch the rest so nothing appears blank while scrolling
+addEventListener('load',()=>setTimeout(()=>document.querySelectorAll('#strips img').forEach(im=>im.loading='eager'),300));
+
+let pos = 0, target = 0, raf = 0;
+const len = [1,1], mod = (a,b)=>((a%b)+b)%b;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(){ rows.forEach((row,i)=>{ row.style.transform = `translate3d(${-mod(i ? -pos : pos, len[i])}px,0,0)` }) }
+function size(){
+  const h = rows[0].clientHeight;
+  rows.forEach((row,i)=>{
+    len[i] = half[i].reduce((sum,p)=>sum+h*ratio(p)+GAP,0);
+    [...row.children].forEach((im,j)=>{ im.style.width = h*ratio(half[i][j%half[i].length])+'px' });
+  });
+  draw();
 }
-function layout(){
-  const W = document.documentElement.clientWidth, r = rng(seed);
-  const across = W<600 ? 2 : W<1900 ? 3 : 4;
-  const gap = W<600 ? 8 : Math.round(Math.max(10, Math.min(W*.01, 20))), m = gap;
-  // size chosen so a course nearly fills the page, with just enough room to shift sideways
-  const w = Math.floor((W-2*m-gap*across)/(across+.36)), h = Math.round(w/SHAPE);
-  let best;
-  for (let k=0;k<14;k++){ const t = wall(r,W,w,h,across,m,gap); if (!best || t.score<best.score) best = t; }
-  for (const p of best.spots)
-    Object.assign(tiles[p.i].style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
-  pile.style.height = best.height+'px';
+function tick(){
+  pos += (target-pos)*(still ? 1 : .14);
+  if (Math.abs(target-pos)<.3){ pos = target; raf = 0 } else raf = requestAnimationFrame(tick);
+  draw();
 }
-layout();
-let lastW = innerWidth;
-addEventListener('resize',()=>{ if(innerWidth!==lastW){lastW=innerWidth;layout()} });
+function move(x){ target += x; if (!raf) raf = requestAnimationFrame(tick) }
+
+// Scrolling anywhere on the page: top strip one way, bottom strip the other
+addEventListener('wheel',e=>{
+  if (e.ctrlKey) return;            // leave pinch-zoom alone
+  e.preventDefault();
+  const d = Math.abs(e.deltaY)>Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  move(d*(e.deltaMode ? 30 : 1));
+},{passive:false});
+
+// Dragging: the strip under the hand follows it. Swiping up or down works like scrolling.
+let last = null, sign = 1, speed = 0;
+strips.addEventListener('pointerdown',e=>{
+  last = [e.clientX,e.clientY]; speed = 0; target = pos;
+  sign = e.clientY >= rows[1].getBoundingClientRect().top ? -1 : 1;
+  strips.setPointerCapture(e.pointerId);
+});
+strips.addEventListener('pointermove',e=>{
+  if (!last) return;
+  const dx = last[0]-e.clientX, dy = last[1]-e.clientY; last = [e.clientX,e.clientY];
+  const d = Math.abs(dx)>=Math.abs(dy) ? dx*sign : dy;
+  speed = speed*.6 + d*.4; move(d);
+});
+const release = ()=>{ if (last && !still) move(speed*14); last = null };
+strips.addEventListener('pointerup',release);
+strips.addEventListener('pointercancel',release);
+
+addEventListener('keydown',e=>{
+  const step = {ArrowRight:320,ArrowDown:320,ArrowLeft:-320,ArrowUp:-320}[e.key];
+  if (step && !e.metaKey && !e.ctrlKey && !e.altKey){ e.preventDefault(); move(step) }
+});
+addEventListener('resize',size);
+size();
 </script>
 </body>
 </html>
